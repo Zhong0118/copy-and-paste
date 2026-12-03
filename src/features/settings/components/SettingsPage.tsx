@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { UpdateCheck } from "../../updates/UpdateCheck";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ask, message, open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -7,7 +8,7 @@ import { Check, ChevronRight, RotateCcw } from "lucide-react";
 import { FaviconGithub } from "./FaviconGithub";
 import appLogo from "../../../assets/logo.png";
 import AppSelectorModal from "./AppSelectorModal";
-import { HotkeyField, Row, Section, Segmented, Toggle } from "./controls";
+import { Row, Section, Segmented, Toggle } from "./controls";
 import { chosenApp, unchosenFallback } from "../utils/defaultApps";
 import type { InstalledAppOption } from "../types";
 import type { SettingsStore } from "../../app/useSettings";
@@ -17,7 +18,7 @@ import { withNativeDialog } from "../../../shared/lib/focus";
 import { formatError } from "../../../shared/lib/errorMessage";
 import { requestMacAccessibility } from "../../../shared/lib/macAccessibility";
 import { clampDisplayName } from "../../../shared/lib/displayName";
-import { isTypingHotkey } from "../../../shared/lib/hotkeyKey";
+import { WakeHotkey } from "./WakeHotkey";
 import { GITHUB_URL, WEBSITE_URL } from "../../../shared/config";
 import { ACCENTS, ACCENT_NAMES, ACCENT_SETTING_KEY, normalizeAccent } from "../../../shared/lib/accent";
 
@@ -34,6 +35,8 @@ const appDisplayName = (path: string) => (path.split(/[/\\]/).pop() || path).rep
 
 
 interface SettingsPageProps {
+  version: string;
+  onReleaseNotes: () => void;
   settings: SettingsStore;
   pushToast: (message: string, duration?: number) => void;
   /** The window stays open while the user drags it to its fixed position. */
@@ -43,6 +46,7 @@ interface SettingsPageProps {
 }
 
 const SettingsPage = ({
+  version, onReleaseNotes,
   settings,
   pushToast,
   onSetFixedPosition,
@@ -93,36 +97,6 @@ const SettingsPage = ({
   }, []);
 
   const hotkey = values["app.hotkey"] ?? "";
-
-  const hotkeyIsFree = useCallback(
-    async (next: string, allowTyping: boolean, other: { hotkey: string; name: string }) => {
-      if (!next) return true;
-      if (!allowTyping && isTypingHotkey(next)) {
-        pushToast(t("hotkey_needs_modifier"), 4000);
-        return false;
-      }
-      if (next === other.hotkey) {
-        pushToast(t("hotkey_conflict").replace("{name}", other.name), 4000);
-        return false;
-      }
-      try {
-        await invoke("test_hotkey_available", { hotkey: next, allowTyping });
-        return true;
-      } catch (error) {
-        pushToast(`${next}: ${formatError(error, t) || t("hotkey_occupied")}`, 4000);
-        return false;
-      }
-    },
-    [pushToast, t]
-  );
-
-  const recordWakeHotkey = async (next: string) => {
-    if (!(await hotkeyIsFree(next, true, { hotkey: "", name: "" }))) return;
-    save("app.hotkey", next);
-    invoke("register_hotkey", { hotkey: next }).catch((error) => {
-      if (next) pushToast(t("hotkey_register_failed") + String(error), 3000);
-    });
-  };
 
   const applyToggle = (key: string, value: boolean, command: string, args: Record<string, unknown>) => {
     remember(key, String(value));
@@ -216,7 +190,7 @@ const SettingsPage = ({
     <div className="settings-page">
       <Section title={t("section_common")} open={!!openSections.common} onToggle={() => toggleSection("common")}>
         <Row label={t("wake_hotkey")} subtitle={t("hotkey_click_hint")}>
-          <HotkeyField t={t} value={hotkey} label={t("wake_hotkey")} onRecorded={(next) => void recordWakeHotkey(next)} />
+          <WakeHotkey value={hotkey} t={t} saved={(next) => remember("app.hotkey", next)} />
         </Row>
         <Row label={t("autostart")} hint={t("autostart_hint")}>
           <Toggle
@@ -535,6 +509,7 @@ const SettingsPage = ({
             Copy &amp; Paste
           </span>
         </div>
+        <UpdateCheck version={version} onNotes={onReleaseNotes} t={t} />
         <div className="brand-slogan">{t("slogan")}</div>
         <div className="brand-author">{t("author")}</div>
         <div className="brand-links">

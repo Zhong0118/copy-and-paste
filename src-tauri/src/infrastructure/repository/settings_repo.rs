@@ -153,7 +153,7 @@ impl SettingsRepository for SqliteSettingsRepository {
 
     fn clear(&self) -> Result<()> {
         let conn = self.conn.lock().unwrap();
-        conn.execute("DELETE FROM settings", [])?;
+        conn.execute("DELETE FROM settings WHERE key != ?1", [crate::database::RELEASE_NOTES_SEEN])?;
         Ok(())
     }
 }

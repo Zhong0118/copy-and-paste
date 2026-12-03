@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { ReleaseNotes, useInstalledVersion } from "./features/updates/ReleaseNotes";
 import AppHeader from "./features/app/AppHeader";
 import SearchBox, { type SearchBoxHandle } from "./features/app/SearchBox";
 import TypeTabs from "./features/app/TypeTabs";
@@ -40,6 +41,9 @@ const App = () => {
   useContextMenuBlock();
 
   const settings = useSettings();
+  const version = useInstalledVersion();
+  const [showNotes, setShowNotes] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const { t, flag, values, ready, save } = settings;
   const { toasts, pushToast, confirmDialog, openConfirm, closeConfirm } = useOverlays(t);
 
@@ -456,6 +460,8 @@ const App = () => {
 
         {showSettings ? (
           <SettingsPage
+            version={version}
+            onReleaseNotes={() => setShowNotes(true)}
             settings={settings}
             pushToast={pushToast}
             onSetFixedPosition={beginFixedPosition}
@@ -559,7 +565,9 @@ const App = () => {
         cancelLabel={t("cancel")}
         onClose={closeConfirm}
       />
+      <ReleaseNotes settings={settings} version={version} manual={showNotes} onClose={() => setShowNotes(false)} onboardingOpen={onboardingOpen} />
       <PermissionOnboarding
+        onOpenChange={setOnboardingOpen}
         ready={ready}
         t={t}
         onboardingDone={flag("app.onboarding_done")}

@@ -44,14 +44,16 @@ const allGranted = (grants: Record<string, boolean>) =>
  * The liquid-glass dialog of a first start, listing what the app needs. Also
  * comes back when a paste needs a permission that is missing.
  */
-export default function PermissionOnboarding({ ready, t, onboardingDone, onDone, pushToast }: {
+export default function PermissionOnboarding({ ready, t, onboardingDone, onDone, pushToast, onOpenChange }: {
   ready: boolean;
   t: Translate;
   onboardingDone: boolean;
+  onOpenChange: (open: boolean) => void;
   onDone: () => void;
   pushToast: (message: string, duration?: number) => void;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => onOpenChange(open), [open, onOpenChange]);
   const [grants, setGrants] = useState<Record<string, boolean>>({});
   /** Set while the user is away granting: the window is lowered for that. */
   const authorizing = useRef(false);

@@ -8,7 +8,7 @@
 
 ## 下载与首次打开
 
-前往本仓库的 [Releases 页面](https://github.com/ChongWang0407/copy-and-paste/releases)，下载 `Copy-and-Paste_1.0.dmg`；打开 DMG，将 `Copy & Paste.app` 拖入“应用程序”文件夹，再从“应用程序”启动。
+从维护仓库的 [Releases 页面](https://github.com/Zhong0118/copy-and-paste/releases) 下载适合本机的 DMG。退出正在运行的 Copy & Paste，将 DMG 中的 `Copy & Paste.app` 拖入“应用程序”。已安装原版时选择“替换”，随后从“应用程序”打开。维护版沿用原版的历史库和设置。升级后首次打开面板可查看本次更新，设置页也可以重看说明和手动检查新版本。
 
 当前版本尚未经过 Apple 公证（详见 [Apple 官方说明](https://support.apple.com/zh-cn/102445)），若 macOS 阻止打开，请先点击“完成”以关闭弹窗，再按下图操作允许 App 运行。
 ![下载后五步打开：拖入应用程序、点击完成、在设置中找到应用、再次确认打开、指纹或密码验证](docs/images/00-install-guide.png)
@@ -39,7 +39,7 @@
 
 ## 从源码构建
 
-需要 macOS、Node.js、Rust、Xcode，以及构建 Swift 桥接代码所需的 macOS 26 SDK。
+需要 macOS、Node.js、Rust 和带 Swift 编译器的 Apple 开发工具。1.1.0 已用 macOS 15.5 SDK 和 Swift 6.1.2 构建验证。
 
 ```bash
 npm ci

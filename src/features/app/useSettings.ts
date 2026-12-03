@@ -31,12 +31,22 @@ export const useSettings = (): SettingsStore => {
       setReady(true);
       return;
     }
-    invoke<Record<string, string>>("get_settings")
-      .then((loaded) => {
-        setValues(loaded);
-        setReady(true);
-      })
-      .catch((error) => console.error("Settings failed to load", error));
+    let active = true;
+    let timer: number | undefined;
+    let retryMs = 1000;
+    const load = async () => {
+      try {
+        const loaded = await invoke<Record<string, string>>("get_settings");
+        if (active) { setValues(loaded); setReady(true); }
+      } catch (error) {
+        if (!active) return;
+        console.error("Settings failed to load", error);
+        timer = window.setTimeout(() => void load(), retryMs);
+        retryMs = Math.min(30000, retryMs * 2);
+      }
+    };
+    void load();
+    return () => { active = false; window.clearTimeout(timer); };
   }, []);
 
   const language: Locale = useMemo(() => {

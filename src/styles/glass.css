@@ -2524,3 +2524,11 @@ input[type="range"]::-webkit-slider-thumb {
     animation-duration: 0.01ms !important;
   }
 }
+
+.release-check { display: grid; justify-items: center; gap: 6px; }
+.release-check p { margin: 0; }
+.release-check .release-summary { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 10em; overflow: auto; text-align: start; }
+.release-notes-list { padding-inline-start: 1.4em; line-height: 1.6; }
+
+.wake-hotkey-controls { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.wake-hotkey-controls [role="status"]:not(:empty) { flex-basis: 100%; font-size: 12px; }

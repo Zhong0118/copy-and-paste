@@ -224,6 +224,7 @@ pub fn resolve_entry_file_path(
 
 /// Set on a fresh database; startup turns on launch at login once, then
 /// removes it (app/setup.rs). Existing installs keep their login item as is.
+pub const RELEASE_NOTES_SEEN: &str = "app.release_notes_seen";
 pub const AUTOSTART_PENDING_KEY: &str = "app.autostart_pending";
 
 /// Defaults for every Copy & Paste setting. `INSERT OR IGNORE`: saved values win.
@@ -259,6 +260,12 @@ pub fn seed_defaults(conn: &Connection) -> Result<()> {
         [],
         |r| r.get(0),
     )?;
+    // Legacy installations already have settings, but no release-notes marker.
+    let baseline = if fresh { env!("CARGO_PKG_VERSION") } else { "1.0.0" };
+    conn.execute(
+        "INSERT OR IGNORE INTO settings (key, value) VALUES (?1, ?2)",
+        [RELEASE_NOTES_SEEN, baseline],
+    )?;
     if fresh {
         conn.execute(
             "INSERT OR IGNORE INTO settings (key, value) VALUES (?1, 'true')",
@@ -288,6 +295,28 @@ mod tests {
     use crate::infrastructure::repository::settings_repo::{
         SettingsRepository, SqliteSettingsRepository,
     };
+
+    #[test]
+    fn overwrite_upgrade_preserves_history_settings_and_highest_acknowledged_version() {
+        let conn = setup_test_db();
+        seed_defaults(&conn).unwrap();
+        let value = |c: &Connection, key| SqliteSettingsRepository::get_raw(c, key).unwrap().unwrap();
+        assert_eq!(value(&conn, RELEASE_NOTES_SEEN), env!("CARGO_PKG_VERSION"));
+        conn.execute("DELETE FROM settings WHERE key=?1", [RELEASE_NOTES_SEEN]).unwrap();
+        conn.execute("UPDATE settings SET value='Alt+J' WHERE key='app.hotkey'", []).unwrap();
+        conn.execute("INSERT INTO clipboard_history(content_type,content,source_app,timestamp,preview)
+            VALUES ('text','legacy original','test',1,'preview')", []).unwrap();
+        seed_defaults(&conn).unwrap();
+        assert_eq!(value(&conn, RELEASE_NOTES_SEEN), "1.0.0");
+        assert_eq!(value(&conn, "app.hotkey"), "Alt+J");
+        assert_eq!(conn.query_row("SELECT content FROM clipboard_history", [], |r| r.get::<_, String>(0)).unwrap(), "legacy original");
+        let conn = Arc::new(Mutex::new(conn));
+        let repo = SqliteSettingsRepository::new(conn.clone());
+        repo.set(RELEASE_NOTES_SEEN, "2.0.0").unwrap();
+        repo.clear().unwrap();
+        seed_defaults(&conn.lock().unwrap()).unwrap();
+        assert_eq!(repo.get(RELEASE_NOTES_SEEN).unwrap().as_deref(), Some("2.0.0"));
+    }
 
     // 辅助函数：创建一个内存中的临时测试数据库
     fn setup_test_db() -> Connection {
