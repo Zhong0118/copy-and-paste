@@ -59,7 +59,8 @@ export function ReleaseNotes({ settings, version, manual, onClose, onboardingOpe
       onClose={() => void close()} ariaLabel={t("release_notes")} panelClassName="modal-panel glass-popover">
       <h3 className="modal-title">{t("release_notes")} · {version}</h3>
       <ul className="release-notes-list">
-        <li>{t("release_note_history")}</li><li>{t("release_note_memory")}</li><li>{t("release_note_settings")}</li>
+        <li>{t("release_note_wechat")}</li>
+        <li>{t("release_note_unavailable")}</li>
       </ul>
       {error && <div role="alert"><p>{t("release_ack_failed")}</p>
         <button type="button" className="link-button" onClick={() => { setError(false); setDismissed(true); onClose(); }}>{t("release_later")}</button>
